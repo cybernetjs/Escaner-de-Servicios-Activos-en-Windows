@@ -1,0 +1,296 @@
+
+# -----------------------------------------------------------
+# $services = @{ ... }
+# -----------------------------------------------------------
+# Aquí estamos creando una estructura llamada:
+#
+# HASH TABLE (tabla hash o diccionario)
+#
+# Es una colección que guarda pares:
+#
+# clave = valor
+#
+# Similar a:
+# Python -> dictionary
+# JavaScript -> object
+#
+# En este caso:
+# clave = número de puerto
+# valor = nombre del servicio
+#
+# Sintaxis de una HashTable en PowerShell:
+#
+# @{ clave = valor }
+
+$services = @{
+    21   = "FTP"     # puerto 21 corresponde a servicio FTP
+    22   = "SSH"     # puerto 22 corresponde a SSH
+    80   = "HTTP"    # puerto 80 corresponde a HTTP
+    443  = "HTTPS"   # puerto 443 corresponde a HTTPS
+    3389 = "RDP"     # puerto 3389 corresponde a escritorio remoto
+}
+
+
+# -----------------------------------------------------------
+# $ip = Read-Host "Introduce la IP a escanear"
+# -----------------------------------------------------------
+# Read-Host es un comando de PowerShell.
+#
+# Sirve para pedir datos al usuario desde la consola.
+#
+# El texto entre comillas es el mensaje que verá el usuario.
+
+$ip = Read-Host "Introduce la IP a escanear"
+
+# El valor introducido se guarda en la variable:
+#
+# $ip
+
+
+# -----------------------------------------------------------
+# for ($p = 1; $p -le 1024; $p++)
+# -----------------------------------------------------------
+# Esto es un BUCLE FOR.
+#
+# Se usa para repetir instrucciones varias veces.
+
+for ($p = 1; $p -le 1024; $p++) {
+
+# Desglose del FOR:
+
+# $p = 1
+# valor inicial
+
+# $p -le 1024
+# condición del bucle
+#
+# -le significa:
+# Less or Equal
+#
+# osea:
+# menor o igual que
+
+# $p++
+# aumentar el valor de $p en 1 en cada vuelta
+
+# Resultado:
+# el bucle recorrerá:
+#
+# 1,2,3,4,5 ... hasta 1024
+
+
+    try {
+
+        # ---------------------------------------------------
+        # $tcp = New-Object System.Net.Sockets.TcpClient
+        # ---------------------------------------------------
+        #
+        # New-Object crea un objeto de una clase .NET.
+        #
+        # Clase usada:
+        #
+        # System.Net.Sockets.TcpClient
+        #
+        # Esta clase permite realizar conexiones TCP.
+
+        $tcp = New-Object System.Net.Sockets.TcpClient
+
+        # Ahora $tcp es un objeto que puede conectarse a puertos.
+
+
+        # ---------------------------------------------------
+        # $tcp.BeginConnect($ip, $p, $null, $null)
+        # ---------------------------------------------------
+        #
+        # BeginConnect es un MÉTODO del objeto TcpClient.
+        #
+        # Sintaxis general:
+        #
+        # objeto.metodo(parametros)
+        #
+        # Aquí estamos intentando iniciar conexión a:
+        #
+        # IP -> $ip
+        # puerto -> $p
+
+        $iar = $tcp.BeginConnect($ip, $p, $null, $null)
+
+        # El resultado se guarda en la variable:
+        #
+        # $iar
+
+
+        # ---------------------------------------------------
+        # $iar.AsyncWaitHandle.WaitOne(200)
+        # ---------------------------------------------------
+        #
+        # AsyncWaitHandle es una propiedad del objeto.
+        #
+        # WaitOne es un método que espera un tiempo máximo.
+        #
+        # 200 significa:
+        #
+        # 200 milisegundos
+        #
+        # Si el puerto responde dentro de ese tiempo:
+        #
+        # devuelve TRUE
+
+        $wait = $iar.AsyncWaitHandle.WaitOne(200)
+
+
+        # ---------------------------------------------------
+        # if ($wait -and $tcp.Connected)
+        # ---------------------------------------------------
+        #
+        # if = estructura condicional
+        #
+        # -and = operador lógico "Y"
+        #
+        # Significa:
+        #
+        # si (esperó correctamente)
+        # Y
+        # (la conexión está establecida)
+
+        if ($wait -and $tcp.Connected) {
+
+
+            # ------------------------------------------------
+            # $tcp.EndConnect($iar)
+            # ------------------------------------------------
+            #
+            # Finaliza la conexión iniciada con BeginConnect.
+
+            $tcp.EndConnect($iar)
+
+
+            # ------------------------------------------------
+            # $services.ContainsKey($p)
+            # ------------------------------------------------
+            #
+            # ContainsKey es un MÉTODO de la HashTable.
+            #
+            # Pregunta:
+            #
+            # ¿existe esta clave en la tabla?
+
+            if ($services.ContainsKey($p)) {
+
+
+                # ------------------------------------------------
+                # $services[$p]
+                # ------------------------------------------------
+                #
+                # Esto accede al valor usando la clave.
+                #
+                # Ejemplo:
+                #
+                # $services[80]
+                #
+                # Resultado:
+                #
+                # HTTP
+
+                $service = $services[$p]
+
+            }
+            else {
+
+                # Si el puerto no está en la tabla
+                # asignamos valor por defecto
+
+                $service = "Desconocido"
+
+            }
+
+
+            # ------------------------------------------------
+            # Write-Host
+            # ------------------------------------------------
+            #
+            # Muestra texto en la consola.
+
+            Write-Host "[+] Puerto $p abierto -> $service"
+
+
+            # ------------------------------------------------
+            # $tcp.Close()
+            # ------------------------------------------------
+            #
+            # Cierra la conexión TCP.
+
+            $tcp.Close()
+        }
+
+    }
+
+    catch {
+
+        # ---------------------------------------------------
+        # catch captura errores
+        # ---------------------------------------------------
+        #
+        # Si ocurre un error (por ejemplo puerto cerrado),
+        # el script no se detiene.
+        #
+        # simplemente ignora el error.
+
+    }
+}
+
+
+#############################################################
+# EXPLICACIÓN DE LA SINTAXIS [$p]
+#############################################################
+
+# [$p] se usa para acceder a un valor de la HashTable.
+
+# Ejemplo simple:
+
+$tabla = @{
+    1 = "Uno"
+    2 = "Dos"
+}
+
+# acceder al valor:
+
+$tabla[1]
+
+# resultado:
+# "Uno"
+
+# en tu script:
+
+$services[$p]
+
+# significa:
+# buscar en la tabla el servicio asociado al puerto actual.
+
+
+#############################################################
+# RESUMEN DE ELEMENTOS DEL LENGUAJE
+#############################################################
+
+# $variable
+# variable
+
+# @{ }
+# HashTable
+
+# if
+# condicional
+
+# for
+# bucle
+
+# try / catch
+# manejo de errores
+
+# objeto.metodo()
+# llamada a método
+
+# objeto.Propiedad
+# acceso a propiedad
+
+#############################################################
